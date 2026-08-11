@@ -32,8 +32,14 @@ mod correction;
 // Linux 退化为纯轮询兜底。仅桌面端。详见 issue #470。
 #[cfg(not(mobile))]
 mod device_watch;
+// 听写后追踪用户的手动修改，自动学习被误识别的词条。仅桌面端（移动端没有
+// 「焦点输入框 + 按 Enter 提交」这套交互，AX 通路也不存在）。
+#[cfg(not(mobile))]
+mod edit_tracking;
 mod endpoint_security;
 mod external_url;
+#[cfg(not(mobile))]
+mod focus_text;
 #[cfg(not(mobile))]
 mod global_hotkey_runtime;
 #[cfg(not(mobile))]
@@ -196,6 +202,7 @@ macro_rules! app_invoke_handler_desktop {
             commands::add_vocab,
             commands::remove_vocab,
             commands::set_vocab_enabled,
+            commands::dismiss_vocab_toast_capsule,
             commands::list_correction_rules,
             commands::add_correction_rule,
             commands::remove_correction_rule,
@@ -369,6 +376,7 @@ macro_rules! app_invoke_handler_mobile {
             $crate::commands::add_vocab,
             $crate::commands::remove_vocab,
             $crate::commands::set_vocab_enabled,
+            $crate::commands::dismiss_vocab_toast_capsule,
             $crate::commands::list_correction_rules,
             $crate::commands::add_correction_rule,
             $crate::commands::remove_correction_rule,

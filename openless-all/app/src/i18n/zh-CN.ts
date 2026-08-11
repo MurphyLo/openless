@@ -402,6 +402,16 @@ export const zhCN = {
       newPreset: '新预设',
       namePlaceholder: '预设名称',
       wordsPlaceholder: '词条（用逗号或换行分隔）',
+      applyPartialFailure: '部分词条添加失败（{{count}}）',
+      skippedDisabledLearned: '这些词已被你禁用（自动学习），未重新启用：{{phrases}}',
+    },
+    learned: {
+      badge: '自动学习',
+      badgeTip: '听写后你手动改正了这个词，OpenLess 自动把它加进了词条。',
+      toast: '已加入词条：{{phrase}}',
+      undo: '撤销',
+      settingLabel: '从我的修改中自动学习',
+      settingDesc: '听写插入后追踪你对这段文字的修改；提交时把当前输入框的完整内容连同听写原文发给已配置的 LLM 判定，命中则自动加进上面的词条。密码框和密码管理器不采集。仅 macOS。',
     },
   },
   style: {

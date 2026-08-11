@@ -28,6 +28,11 @@ export function setVocabEnabled(id: string, enabled: boolean): Promise<void> {
     return invokeOrMock("set_vocab_enabled", { id, enabled }, () => undefined)
 }
 
+/** 自动学词提示播完后收起胶囊窗口。见 `dismiss_vocab_toast_capsule`。 */
+export function dismissVocabToastCapsule(): Promise<void> {
+    return invokeOrMock("dismiss_vocab_toast_capsule", undefined, () => undefined)
+}
+
 export function listCorrectionRules(): Promise<CorrectionRule[]> {
     return invokeOrMock(
         "list_correction_rules",

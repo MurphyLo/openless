@@ -404,6 +404,16 @@ export const zhTW: typeof zhCN = {
       newPreset: '新預設',
       namePlaceholder: '預設名稱',
       wordsPlaceholder: '詞條（用逗號或換行分隔）',
+      applyPartialFailure: '部分詞條添加失敗（{{count}}）',
+      skippedDisabledLearned: '這些詞已被你停用（自動學習），未重新啟用：{{phrases}}',
+    },
+    learned: {
+      badge: '自動學習',
+      badgeTip: '聽寫後你手動改正了這個詞，OpenLess 自動把它加進了詞條。',
+      toast: '已加入詞條：{{phrase}}',
+      undo: '撤銷',
+      settingLabel: '從我的修改中自動學習',
+      settingDesc: '聽寫插入後追蹤你對這段文字的修改；提交時把當前輸入框的完整內容連同聽寫原文發給已設定的 LLM 判定，命中則自動加進上面的詞條。密碼框和密碼管理器不採集。僅 macOS。',
     },
   },
   style: {

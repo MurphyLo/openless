@@ -206,7 +206,18 @@ pub struct DictionaryEntry {
     /// Swift 写 ISO8601;Rust 也用 String,直接通过。
     #[serde(default)]
     pub created_at: String,
+    /// 词条来源。`None` = 手动添加或从场景预设拷贝进来的存量词条（两者在历史
+    /// 数据里无法区分，也不需要区分）；`Some("learned")` = 编辑追踪自动学到的。
+    ///
+    /// 存在的意义有二：前端给自动学习的词打徽标；`applySelectedPresets` 据此
+    /// 跳过 learned 词条，避免用户禁用过的自动词被应用预设时静默重新启用。
+    /// `#[serde(default)]` 保证老 `dictionary.json` 无需迁移。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
+
+/// `DictionaryEntry.source` 的取值：编辑追踪自动学习。
+pub const VOCAB_SOURCE_LEARNED: &str = "learned";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -865,6 +876,12 @@ pub struct UserPreferences {
     /// 受 `history_retention_days` 同样的清理策略约束。
     #[serde(default)]
     pub record_audio_for_debug: bool,
+    /// 是否在听写插入后追踪用户对该段文本的手动修改，自动学习被误识别的词条。
+    /// 默认 false —— 开启后，用户提交时焦点输入框的**完整内容**（含用户自己敲的字）
+    /// 会连同听写原文一起发给已配置的 LLM 供应商做判定。这种外发必须显式授权，
+    /// 不能靠默认值替用户决定。仅 macOS 生效。
+    #[serde(default)]
+    pub auto_learn_vocab_enabled: bool,
     /// `recordings/` 里保留的最近 wav 文件数（按 mtime 倒序保留最新的）。
     /// `None` = 跟随 `HISTORY_CAP` (200)；`Some(n)` 时 clamp 到 1..=200。
     /// 调用点：每次开新会话前裁旧。让用户在「文本历史保留 200 条但 wav 只留最近 5 条」
@@ -1088,6 +1105,8 @@ struct UserPreferencesWire {
     #[serde(default)]
     record_audio_for_debug: bool,
     #[serde(default)]
+    auto_learn_vocab_enabled: bool,
+    #[serde(default)]
     audio_recording_max_entries: Option<u32>,
     #[serde(default)]
     marketplace_base_url: String,
@@ -1180,6 +1199,7 @@ impl Default for UserPreferencesWire {
             auto_update_check: prefs.auto_update_check,
             history_max_entries: prefs.history_max_entries,
             record_audio_for_debug: prefs.record_audio_for_debug,
+            auto_learn_vocab_enabled: prefs.auto_learn_vocab_enabled,
             audio_recording_max_entries: prefs.audio_recording_max_entries,
             marketplace_base_url: prefs.marketplace_base_url,
             marketplace_dev_login: prefs.marketplace_dev_login,
@@ -1299,6 +1319,7 @@ impl<'de> Deserialize<'de> for UserPreferences {
             auto_update_check: wire.auto_update_check,
             history_max_entries: wire.history_max_entries,
             record_audio_for_debug: wire.record_audio_for_debug,
+            auto_learn_vocab_enabled: wire.auto_learn_vocab_enabled,
             audio_recording_max_entries: wire.audio_recording_max_entries,
             marketplace_base_url: wire.marketplace_base_url,
             marketplace_dev_login: wire.marketplace_dev_login,
@@ -2156,6 +2177,7 @@ impl Default for UserPreferences {
             auto_update_check: true,
             history_max_entries: None,
             record_audio_for_debug: false,
+            auto_learn_vocab_enabled: false,
             audio_recording_max_entries: None,
             marketplace_base_url: String::new(),
             marketplace_dev_login: String::new(),

@@ -71,6 +71,8 @@ export interface DictionaryEntry {
   enabled: boolean;
   hits: number;
   createdAt: string;
+  /** 词条来源。缺省/`null` = 用户手动添加或来自预设；`"learned"` = 听写纠错自动学习。 */
+  source?: string | null;
 }
 
 export interface CorrectionRule {
@@ -396,6 +398,10 @@ export interface UserPreferences {
   /** 是否为每次会话保留原始麦克风音频文件（wav），用于排查 ASR 误识别 / 麦克风灵敏度。
    *  默认 false。开启后会占磁盘空间，受 historyRetentionDays 同样的清理策略约束。 */
   recordAudioForDebug: boolean;
+  /** 听写插入后追踪用户对该段文本的手动修改，自动学习被误识别的词条。默认 false。
+   *  开启后，用户提交时焦点输入框的完整内容会连同听写原文发给已配置的 LLM 做判定。
+   *  仅 macOS 生效。 */
+  autoLearnVocabEnabled: boolean;
   /** recordings/ 里保留的最近 wav 文件数。null = 跟随 200 硬上限；1..=200 之间为用户自定义。
    *  跟 historyMaxEntries 解耦——「文本档案多但 wav 只留最近 5 条」是合法组合。 */
   audioRecordingMaxEntries: number | null;

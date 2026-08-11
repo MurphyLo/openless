@@ -48,6 +48,7 @@ export {
     addVocab,
     removeVocab,
     setVocabEnabled,
+    dismissVocabToastCapsule,
     listCorrectionRules,
     addCorrectionRule,
     removeCorrectionRule,

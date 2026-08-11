@@ -3506,6 +3506,24 @@ pub(super) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
+    // 自动学习：文本此刻已经在屏幕上（流式插入路径同样走到这里），开始追踪用户
+    // 对它的手动修改。只在插入真正落到光标处时才追踪 —— CopiedFallback 只是把文本
+    // 放进剪贴板，屏幕上没有可供 diff 的基线；Failed 更不用说。
+    #[cfg(not(mobile))]
+    {
+        if inner.prefs.get().auto_learn_vocab_enabled
+            && matches!(status, InsertStatus::Inserted | InsertStatus::PasteSent)
+        {
+            crate::edit_tracking::start(
+                polished.clone(),
+                crate::edit_tracking::TrackingDeps {
+                    vocab: Arc::clone(&inner.vocab),
+                    app: inner.app.lock().clone(),
+                },
+            );
+        }
+    }
+
     // polish 失败时在 history 里标记 polishFailed，让用户能在历史详情看到为什么这次输出
     // 不是预期的 mode 风格。即使失败也不丢词 — final_text 仍是原文（保留"用户的话不丢"语义）。
     let error_code = dictation_error_code(

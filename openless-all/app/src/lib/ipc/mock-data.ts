@@ -98,6 +98,7 @@ export let mockSettings: UserPreferences = {
     autoUpdateCheck: true,
     historyMaxEntries: null,
     recordAudioForDebug: false,
+    autoLearnVocabEnabled: false,
     audioRecordingMaxEntries: null,
     marketplaceBaseUrl: "https://apic.openless.top",
     marketplaceDevLogin: "",

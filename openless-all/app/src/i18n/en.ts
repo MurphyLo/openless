@@ -404,6 +404,16 @@ export const en: typeof zhCN = {
       newPreset: 'New preset',
       namePlaceholder: 'Preset name',
       wordsPlaceholder: 'Terms (comma or newline separated)',
+      applyPartialFailure: 'Some entries could not be added ({{count}})',
+      skippedDisabledLearned: 'You disabled these auto-learned entries, so they were left off: {{phrases}}',
+    },
+    learned: {
+      badge: 'Auto-learned',
+      badgeTip: 'You corrected this word after dictation, so OpenLess added it to your entries.',
+      toast: 'Added to vocabulary: {{phrase}}',
+      undo: 'Undo',
+      settingLabel: 'Learn from my corrections',
+      settingDesc: 'Track your edits to dictated text. On submit, the full contents of the focused field are sent with the original transcript to your configured LLM; if it finds a corrected term, it is added to the entries above. Password fields and password managers are never read. macOS only.',
     },
   },
   style: {

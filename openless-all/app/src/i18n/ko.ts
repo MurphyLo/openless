@@ -406,6 +406,16 @@ export const ko: typeof zhCN = {
       newPreset: '새 프리셋',
       namePlaceholder: '프리셋 이름',
       wordsPlaceholder: '어휘(쉼표 또는 줄바꿈으로 구분)',
+      applyPartialFailure: '일부 항목을 추가하지 못했습니다({{count}})',
+      skippedDisabledLearned: '비활성화한 자동 학습 항목이라 다시 켜지 않았습니다: {{phrases}}',
+    },
+    learned: {
+      badge: '자동 학습',
+      badgeTip: '받아쓰기 후 이 단어를 직접 고쳐서 OpenLess가 항목에 추가했습니다.',
+      toast: '어휘에 추가함: {{phrase}}',
+      undo: '실행 취소',
+      settingLabel: '내 수정에서 자동 학습',
+      settingDesc: '받아쓰기 삽입 후 해당 텍스트에 대한 수정을 추적합니다. 제출 시 포커스된 입력란의 전체 내용과 원본 인식 결과를 설정된 LLM에 보내 판정하고, 해당하면 위 항목에 자동 추가합니다. 비밀번호 입력란과 비밀번호 관리자는 읽지 않습니다. macOS 전용.',
     },
   },
   style: {

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Capsule } from './components/Capsule';
+import { LearnedVocabToast } from './components/LearnedVocabToast';
 import { detectOS, type OS } from './components/WindowChrome';
 import {
   checkAccessibilityPermission,
@@ -59,7 +60,14 @@ const ANDROID_SETUP_WIZARD_COMPLETE_KEY = 'openless.androidSetupWizardComplete';
 
 export function App({ isCapsule, isQa, isLessComputer, isLessComputerGlow, forcedOs }: AppProps) {
   if (isCapsule) {
-    return <Capsule os={forcedOs} />;
+    // 自动学词提示也挂在胶囊上：它发生时用户正在别的 app 里打字，主窗口是收起的，
+    // 胶囊是唯一看得见的表面。后端 show_capsule_for_vocab_toast 负责把窗口亮出来。
+    return (
+      <>
+        <Capsule os={forcedOs} />
+        <LearnedVocabToast inCapsule />
+      </>
+    );
   }
   if (isQa) {
     return (

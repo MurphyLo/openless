@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
 import { WindowChrome, detectOS, type OS } from './WindowChrome';
 import { AudioCueListener } from "./AudioCue";
+import { LearnedVocabToast } from './LearnedVocabToast';
 import { SettingsModal } from './SettingsModal';
 import { Overview } from '../pages/Overview';
 import { History } from '../pages/History';
@@ -89,6 +90,9 @@ export function FloatingShell({ os: osProp, initialTab = 'overview', initialSett
   return (
     <WindowChrome os={os} title="OpenLess" height="100%">
       <FloatingShellBody os={os} initialTab={initialTab} initialSettings={initialSettings} />
+      {/* 挂在 shell 层而非词汇表页：自动学词发生在用户正在别的 app 里打字的时候，
+          提示必须与当前停留的 tab 无关。 */}
+      <LearnedVocabToast />
     </WindowChrome>
   );
 }

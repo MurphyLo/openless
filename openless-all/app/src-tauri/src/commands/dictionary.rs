@@ -19,6 +19,16 @@ pub fn remove_vocab(coord: CoordinatorState<'_>, id: String) -> Result<(), Strin
     coord.vocab().remove(&id).map_err(|e| e.to_string())
 }
 
+/// 自动学词提示播完后收起胶囊窗口。
+///
+/// 由前端调用而非后端定时：只有胶囊前端知道这几秒里有没有开始新的听写——若已被
+/// 听写接管，收起会把正在用的录音胶囊一起藏掉。
+#[tauri::command]
+pub fn dismiss_vocab_toast_capsule(app: tauri::AppHandle) -> Result<(), String> {
+    crate::coordinator::hide_capsule_after_vocab_toast(&app);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn set_vocab_enabled(
     coord: CoordinatorState<'_>,

@@ -84,6 +84,7 @@ const previousPrefs: UserPreferences = {
   autoUpdateCheck: true,
   historyMaxEntries: null,
   recordAudioForDebug: false,
+  autoLearnVocabEnabled: false,
   audioRecordingMaxEntries: null,
   marketplaceBaseUrl: '',
   marketplaceDevLogin: '',

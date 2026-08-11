@@ -406,6 +406,16 @@ export const ja: typeof zhCN = {
       newPreset: '新しいプリセット',
       namePlaceholder: 'プリセット名',
       wordsPlaceholder: '語彙（カンマまたは改行区切り）',
+      applyPartialFailure: '一部の項目を追加できませんでした（{{count}}）',
+      skippedDisabledLearned: '無効化済みの自動学習項目のため、有効化しませんでした：{{phrases}}',
+    },
+    learned: {
+      badge: '自動学習',
+      badgeTip: 'ディクテーション後にこの語を手動で修正したため、OpenLess が項目に追加しました。',
+      toast: '項目に追加しました：{{phrase}}',
+      undo: '元に戻す',
+      settingLabel: '自分の修正から自動学習',
+      settingDesc: 'ディクテーション挿入後、そのテキストへの修正を追跡します。確定時にフォーカス中の入力欄の全文と元の認識結果を、設定済みの LLM に送って判定し、該当すれば上の項目に自動追加します。パスワード欄とパスワード管理アプリは読み取りません。macOS のみ。',
     },
   },
   style: {

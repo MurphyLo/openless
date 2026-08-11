@@ -305,6 +305,27 @@ impl ActiveLLMProvider {
         }
     }
 
+    /// 裸的「给 system + user，返回文本」调用，不附加风格包 / 热词块 / 语言偏好。
+    ///
+    /// 给 `edit_tracking::judge` 这类内部判定任务用：它要的是可解析的结构化输出，
+    /// 套上润色链路那些 prompt 只会污染结果。不要用它承载用户可见的听写输出。
+    pub async fn complete_with_prompts(
+        &self,
+        system_prompt: &str,
+        user_prompt: &str,
+    ) -> Result<String, LLMError> {
+        match self {
+            Self::OpenAI(provider) => provider.chat_completion(system_prompt, user_prompt).await,
+            Self::Codex(provider) => {
+                let messages = vec![
+                    json!({ "role": "system", "content": system_prompt }),
+                    json!({ "role": "user", "content": user_prompt }),
+                ];
+                provider.codex_responses(messages, |_| {}, || false).await
+            }
+        }
+    }
+
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],

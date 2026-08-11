@@ -1,6 +1,7 @@
 // Vocab.tsx — 接 Tauri 后端 list_vocab / add_vocab / remove_vocab / set_vocab_enabled。
 // 数据落地到 ~/Library/Application Support/OpenLess/dictionary.json（与 Swift 同名）。
 
+import { LightbulbIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,10 +18,17 @@ import {
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from '../lib/types';
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from '../lib/vocabPresets';
 import { useMobileLayout } from '../lib/useMobileLayout';
+import { detectOS } from '../components/WindowChrome';
+import { useHotkeySettings } from '../state/HotkeySettingsContext';
 import { Btn, Card, Collapsible, PageHeader } from './_atoms';
+import { Toggle } from './settings/shared';
 
 const NEW_PRESET_DRAFT_ID = '__new__';
 const NUM_TOKEN = '{num}';
+/** `DictionaryEntry.source` 的取值：听写纠错自动学习到的词条。 */
+const LEARNED_SOURCE = 'learned';
+/** 撤销自动学词后由 LearnedVocabToast 派发，用来立刻刷新本页列表。 */
+const VOCAB_LOCALLY_CHANGED_EVENT = 'openless:vocab-locally-changed';
 
 function isSupportedCorrectionRule(pattern: string, replacement: string) {
   const tokenCount = pattern.split(NUM_TOKEN).length - 1;
@@ -83,9 +91,14 @@ export function Vocab() {
     void loadVocabPresets()
       .then(setPresets)
       .catch(err => setError(err instanceof Error ? err.message : String(err)));
+    // 撤销自动学词是在本窗口的 toast 里发生的，后端不会为此再推 vocab:updated。
+    const onLocalChange = () => { void refresh(); };
+    window.addEventListener(VOCAB_LOCALLY_CHANGED_EVENT, onLocalChange);
     // 订阅后端 vocab:updated：每段口述结束、record_hits 触发后由 coordinator 推送。
     // Vocab 页面打开期间能即时看到命中数累加，无需切到其他 tab 再切回。
-    if (!isTauri) return;
+    if (!isTauri) {
+      return () => window.removeEventListener(VOCAB_LOCALLY_CHANGED_EVENT, onLocalChange);
+    }
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     (async () => {
@@ -98,6 +111,7 @@ export function Vocab() {
     })();
     return () => {
       cancelled = true;
+      window.removeEventListener(VOCAB_LOCALLY_CHANGED_EVENT, onLocalChange);
       if (unlisten) unlisten();
     };
   }, []);
@@ -225,6 +239,8 @@ export function Vocab() {
       byPhrase.get(key)?.push(entry);
     }
     let failures = 0;
+    // 因「已被用户禁用的自动学习词条」而没能启用的短语。见下方 continue 处的说明。
+    const skippedLearned: string[] = [];
     for (const p of selected) {
       for (const phrase of p.phrases) {
         const key = phrase.trim().toLowerCase();
@@ -240,19 +256,28 @@ export function Vocab() {
           continue;
         }
         for (const item of existing) {
-          if (!item.enabled) {
-            try {
-              await setVocabEnabled(item.id, true);
-            } catch {
-              failures += 1;
-            }
+          if (item.enabled) continue;
+          // 自动学习的词条不在这里被重新启用：用户手动禁用它，表达的是「这个词学错了」，
+          // 预设里恰好有个同名词条不构成推翻那个判断的理由。手动加的词条维持原行为。
+          if (item.source === LEARNED_SOURCE) continue;
+          try {
+            await setVocabEnabled(item.id, true);
+          } catch {
+            failures += 1;
           }
+        }
+        // 该短语的**全部**同名词条都是被禁用的自动学习词条 ⇒ 应用预设对它毫无效果。
+        // 静默无操作最像 bug，明确说出来，用户才知道该去哪儿手动开。
+        if (existing.every(item => item.source === LEARNED_SOURCE && !item.enabled)) {
+          skippedLearned.push(phrase);
         }
       }
     }
     await refresh();
     if (failures > 0) {
-      setError(`部分词条添加失败（${failures}）`);
+      setError(t('vocab.presets.applyPartialFailure', { count: failures }));
+    } else if (skippedLearned.length > 0) {
+      setError(t('vocab.presets.skippedDisabledLearned', { phrases: skippedLearned.join('、') }));
     }
   };
 
@@ -372,6 +397,8 @@ export function Vocab() {
             />
             <Btn variant="primary" icon="plus" onClick={onAdd}>{t('common.add')}</Btn>
           </div>
+          <AutoLearnRow />
+
           <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 80 }}>
             {loading && <div style={{ fontSize: 12, color: 'var(--ol-ink-4)' }}>{t('common.loading')}</div>}
             {!loading && error && (
@@ -397,6 +424,46 @@ export function Vocab() {
         }
       `}</style>
     </>
+  );
+}
+
+/**
+ * 自动学习开关。放在词条区而不是设置页：它产出的东西就在下方几行，
+ * 用户看到一个陌生词条时，能在同一屏里找到「谁加的、怎么关」。
+ *
+ * 仅 macOS —— 后端的编辑追踪只在 macOS 有实现（依赖 AX + CGEventTap）。
+ */
+function AutoLearnRow() {
+  const { t } = useTranslation();
+  const os = detectOS();
+  const { prefs, updatePrefs } = useHotkeySettings();
+  if (os !== 'mac' || !prefs) return null;
+  return (
+    <div
+      style={{
+        marginTop: 12,
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 12,
+        padding: '10px 12px',
+        borderRadius: 10,
+        border: '0.5px solid var(--ol-line)',
+        background: 'var(--ol-surface-2)',
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ol-ink-2)' }}>
+          {t('vocab.learned.settingLabel')}
+        </div>
+        <div style={{ marginTop: 3, fontSize: 11.5, color: 'var(--ol-ink-4)', lineHeight: 1.6 }}>
+          {t('vocab.learned.settingDesc')}
+        </div>
+      </div>
+      <Toggle
+        on={prefs.autoLearnVocabEnabled}
+        onToggle={next => void updatePrefs({ ...prefs, autoLearnVocabEnabled: next })}
+      />
+    </div>
   );
 }
 
@@ -449,6 +516,7 @@ interface VocabChipProps {
 function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
   const { t } = useTranslation();
   const enabled = entry.enabled;
+  const learned = entry.source === LEARNED_SOURCE;
   return (
     <span
       style={{
@@ -468,6 +536,23 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
         animation: 'ol-chip-in 0.22s var(--ol-motion-spring)',
       }}
     >
+      {learned && (
+        // 让用户一眼分清「我自己加的」和「系统替我加的」—— 后者才需要被审视。
+        // 只用一个灯泡图标：chip 本身以词条为主角，四个字的文字徽标比词还抢眼，
+        // 词一多整片区域就糊成一块。完整说明退到 title 里，悬停即可看到。
+        <span
+          title={t('vocab.learned.badgeTip')}
+          aria-label={t('vocab.learned.badge')}
+          style={{
+            flexShrink: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            color: 'var(--ol-blue)',
+          }}
+        >
+          <LightbulbIcon size={12} strokeWidth={2} aria-hidden />
+        </span>
+      )}
       <button
         onClick={onToggle}
         title={enabled ? t('vocab.tipDisabled') : t('vocab.tipEnabled')}

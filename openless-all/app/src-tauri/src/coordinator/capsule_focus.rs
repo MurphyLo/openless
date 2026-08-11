@@ -692,3 +692,54 @@ pub(super) fn maybe_position_capsule_bottom_center<R: tauri::Runtime>(
         *last = Some(next);
     }
 }
+
+/// 把胶囊窗口临时亮出来给自动学词提示用，并返回是否真的显示成功。
+///
+/// 与听写路径的区别：不读 `show_capsule` 偏好。那个开关关掉的是「听写时的实时反馈
+/// 胶囊」——一个持续整段录音、纯状态展示的东西；而这里是一次性、带撤销按钮的通知，
+/// 错过就没有第二次机会。两者语义不同，不该共用一个开关。
+///
+/// 不走 `emit_capsule`：那条路径由听写状态机驱动，插进去会污染 `CapsuleState`
+/// 的生命周期（还会被 `schedule_capsule_idle` 顺手隐藏）。
+pub(crate) fn show_capsule_for_vocab_toast<R: tauri::Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        let Some(window) = app.get_webview_window("capsule") else {
+            log::warn!("[edit-track] capsule window not found; toast will not be visible");
+            return;
+        };
+        crate::position_capsule_bottom_center(&window, false).ok();
+        // 胶囊建窗时就 set_ignore_cursor_events(true)，平时是纯视觉浮层，点击一律穿透
+        // 到下层 app。但这条提示带「撤销」和「关闭」两个按钮，穿透状态下按不到——
+        // 用户实测「弹出来了但点不动」就是这个原因。显示期间临时收回穿透。
+        //
+        // 代价是这几秒里整个胶囊窗口（460×180，屏幕底部居中）都会挡住下层的点击，
+        // 而不只是提示条那一小块：窗口一旦不穿透，webview 就会吃掉落在它上面的所有
+        // 事件，CSS 的 `pointer-events: none` 不足以让点击回到下层窗口。提示只停留
+        // 9 秒、位置又在屏幕底部中央，权衡之下按不到撤销是更差的那个。
+        if let Err(e) = window.set_ignore_cursor_events(false) {
+            log::warn!("[edit-track] capsule set_ignore_cursor_events(false) failed: {e}");
+        }
+        if !show_capsule_window_no_activate(&app, &window) {
+            // no-activate 失败时退回普通 show：宁可短暂抢一下焦点，也别让用户
+            // 完全看不到这条带撤销按钮的提示。
+            let _ = window.show();
+        }
+    });
+}
+
+/// 自动学词提示结束后收起胶囊。由前端在 toast 消失时调用——只有前端知道此刻
+/// 胶囊是否已经被一段新的听写接管（接管了就不能收）。
+pub(crate) fn hide_capsule_after_vocab_toast<R: tauri::Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        if let Some(window) = app.get_webview_window("capsule") {
+            // 无论走哪条分支都要把穿透还回去，否则录音光条会从此开始拦截点击。
+            if let Err(e) = window.set_ignore_cursor_events(true) {
+                log::warn!("[edit-track] capsule set_ignore_cursor_events(true) failed: {e}");
+            }
+            hide_capsule_window_if_present();
+            let _ = window.hide();
+        }
+    });
+}
